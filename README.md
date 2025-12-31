@@ -10,165 +10,147 @@ The project supports authentication using **JWT**, role-based authorization, and
 - User authentication (Register & Login)
 - JWT-based authorization
 - Role-based access control (admin / staff)
-- Menu management (CRUD)
-- SQLite database
-- Clean and simple project structure
+# Restaurant Backend API (Go + Gin + SQLite)
+
+A small RESTful backend for managing restaurant menus, built with Go, Gin, and SQLite. Includes JWT authentication, role-based authorization, and CRUD operations for menus.
 
 ---
 
-## 🛠 Tech Stack
+## Features
 
-- **Language:** Go
-- **Framework:** Gin
-- **Database:** SQLite
-- **Authentication:** JWT
-- **Password Hashing:** bcrypt
-
----
-
-## 📂 Project Structure
-
-project/
-│── controllers/
-│ ├── auth.go
-│ └── menus.go
-│
-│── db/
-│ └── db.go
-│
-│── middleware/
-│ └── auth.go
-│
-│── models/
-│ ├── user.go
-│ └── menu.go
-│
-│── utils/
-│ ├── jwt.go
-│ └── password.go
-│
-│── main.go
-│── go.mod
-│── .gitignore
-│── README.md
+- User signup & login
+- JWT-based authentication
+- Role-based authorization (`admin` vs `user`)
+- Menu CRUD operations
+- SQLite database (created automatically)
 
 ---
 
-## ⚙️ Setup & Run
+## Tech Stack
 
-### 1️⃣ Clone the repository
+- Go
+- Gin (HTTP framework)
+- SQLite (via modernc.org/sqlite)
+- bcrypt for password hashing
+- golang-jwt for JWT tokens
+
+---
+
+## Project layout
+
+`/` (repo root)
+- `main.go` — app entrypoint
+- `go.mod`
+- `.gitignore`
+- `README.md`
+- `db/` — database init (`db.go`)
+- `models/` — `user.go`, `menu.go`
+- `routes/` — route handlers and middlewares
+- `utils/` — `hash.go`, `jwt.go`
+- `API-TEST/` — HTTP request examples
+
+---
+
+## Setup & run
+
+1. Get dependencies:
 
 ```bash
-git clone https://github.com/your-username/restaurant-backend.git
-cd restaurant-backend
-
-2️⃣ Install dependencies
 go mod tidy
-
-3️⃣ Run the server
-go run main.go
-
-
-Server will start on:
-
-http://localhost:3000
-
-🔐 Authentication
-Register
-POST /auth/register
-
-
-Body
-
-{
-  "email": "admin@test.com",
-  "password": "123456"
-}
-
-Login
-POST /auth/login
-
-
-Body
-
-{
-  "email": "admin@test.com",
-  "password": "123456"
-}
-
-
-Response
-
-{
-  "token": "JWT_TOKEN_HERE"
-}
-
-
-Use the token in requests:
-
-Authorization: Bearer JWT_TOKEN_HERE
-
-🍽 Menu Endpoints (Protected)
-Method	Endpoint	Description
-GET	/menus	Get all menus
-POST	/menus	Create menu
-PUT	/menus/:id	Update menu
-DELETE	/menus/:id	Delete menu
-🗄 Database Schema
-users
-Field	Type
-id	INTEGER
-email	TEXT
-password	TEXT
-role	TEXT
-menus
-Field	Type
-id	INTEGER
-name	TEXT
-price	REAL
-category	TEXT
-availability	BOOLEAN
 ```
 
-Notes
+2. Run the server:
 
-Menu ownership is not user-based
+```bash
+go run main.go
+```
 
-Authorization is role-based
+The server listens on `:3000` (http://localhost:3000).
 
-SQLite database file is ignored via .gitignore
+Windows PowerShell example to set a JWT secret for the current session before running (recommended in production to avoid hardcoding secrets):
 
-JWT secret should be moved to environment variables in production
+```powershell
+$env:JWT_SECRET = "your_secret_here"
+go run main.go
+```
 
-🔮 Future Improvements
+Note: The repository currently uses a hardcoded JWT secret in `utils/jwt.go`. Move it to an environment variable for production.
 
-Admin-only menu management
+Suggested `utils/jwt.go` change (example):
 
-Refresh tokens
+```go
+import "os"
 
-Pagination & filtering
-
-Unit and integration tests
-
-Docker support
-
-👤 Author
-
-Steven
-Full-Stack Developer (Go, Node.js, next.js, Unity)
+var jwtSecret = []byte(os.Getenv("JWT_SECRET"))
+// consider fallback or failing fast if empty
+```
 
 ---
 
-## ✅ Pro Tips (Important)
+## API Endpoints
 
-- Keep README **simple** (this is perfect for GitHub & recruiters)
-- Update **Future Improvements** as you progress
-- If you deploy later → add a **Live URL** section
+- GET /health
+- GET /menus
+- GET /menus/:id
+- POST /menus (requires `Authorization: Bearer <token>` and `role=admin`)
+- PUT /menus/:id (admin)
+- DELETE /menus/:id (admin)
+- POST /signup
+- POST /login
 
-If you want, next I can:
+Example signup/login JSON body:
 
-- ✨ Customize README for **portfolio / Microverse style**
-- 🧱 Add **API examples with screenshots**
-- 🐳 Add **Docker instructions**
+```json
+{
+  "email": "admin@test.com",
+  "password": "123456"
+}
+```
 
-Just tell me what you want next.
+Login response:
+
+```json
+{
+  "token": "JWT_TOKEN_HERE",
+  "role": "admin"
+}
+```
+
+Use the token in protected requests:
+
+```bash
+curl -H "Authorization: Bearer JWT_TOKEN_HERE" http://localhost:3000/menus
+```
+
+---
+
+## Database
+
+- The app creates `./api.db` automatically via `db.InitDB()` on startup.
+- Add `api.db` to `.gitignore` (already recommended).
+
+---
+
+## Notes & recommendations
+
+- Move `jwtSecret` out of source code into an environment variable before deploying.
+- Consider adding refresh tokens and token expiration handling for better UX.
+- Add unit and integration tests for handlers and models.
+- Add Docker support for easier local deployment.
+
+---
+
+## Author
+
+Steven — Full-Stack Developer
+
+---
+
+If you'd like, I can:
+
+- Apply the `jwt` env var change to `utils/jwt.go` now
+- Add a basic `Dockerfile` and `docker-compose.yml`
+- Add example API calls in `API-TEST/` as `.http` files
+
+Tell me which of the above you'd like next.
+
