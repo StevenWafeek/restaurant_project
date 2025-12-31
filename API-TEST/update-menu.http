@@ -1,0 +1,9 @@
+PUT http://localhost:3000/menus/1
+Content-Type: application/json
+
+{
+  "name": "l7ma Pizza",
+  "price": 12.99,
+  "category": "Main Course (Updated)",
+  "availability": true
+}

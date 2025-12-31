@@ -1,0 +1,43 @@
+# Binaries and build output
+/bin/
+/build/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.out
+*.test
+
+# Go build cache and modules
+/pkg/
+/pkg/mod/
+
+# Vendor (if you commit vendor, remove this)
+vendor/
+
+# Dependency directories
+Godeps/
+
+# IDE / editor
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Environment / secrets
+.env
+.env.local
+
+# Logs and databases
+*.log
+*.sqlite3
+*.db
+
+# Coverage / profiling
+coverage.out
+*.coverprofile

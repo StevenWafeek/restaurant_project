@@ -1,0 +1,9 @@
+POST http://localhost:3000/menus
+Content-Type: application/json
+
+{
+  "name": "fra5 Pizza",
+  "price": 8.99,
+  "category": "Main Course",
+  "availability": true
+}
