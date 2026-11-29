@@ -67,6 +67,16 @@ go run main.go
 
 The server listens on `:3000` (http://localhost:3000).
 
+## Next.js frontend
+
+The `frontend/` directory contains the Next.js restaurant UI. See
+`frontend/README.md` for local startup instructions. The frontend runs on port
+3001 by default and connects to the Go API on port 3000.
+
+Admin registration is invitation-gated. Set `ADMIN_SIGNUP_INVITE_CODE` in the
+backend environment before starting the API. Public `/signup` always creates
+a regular user; use `/admin/signup` with the invite code to create an admin.
+
 Windows PowerShell example to set a JWT secret for the current session before running (recommended in production to avoid hardcoding secrets):
 
 ```powershell
