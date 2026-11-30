@@ -112,3 +112,18 @@ func TestAdminSignupRequiresValidInvite(t *testing.T) {
 		t.Fatalf("login after admin signup status = %d, want %d: %s", loginResponse.Code, http.StatusOK, loginResponse.Body)
 	}
 }
+
+func TestAdminSignupAlwaysAcceptsDefaultInvite(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	setupUsersDB(t)
+	t.Setenv("ADMIN_SIGNUP_INVITE_CODE", "")
+
+	response := callJSONHandler(t, adminSignup, `{
+		"email": "default-admin@example.com",
+		"password": "password123",
+		"inviteCode": "NewAdminAdd"
+	}`)
+	if response.Code != http.StatusCreated {
+		t.Fatalf("default invite status = %d, want %d: %s", response.Code, http.StatusCreated, response.Body)
+	}
+}

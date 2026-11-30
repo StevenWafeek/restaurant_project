@@ -391,6 +391,50 @@ a {
     linear-gradient(135deg, #e8dfc9, #d7d0b4);
 }
 
+.dish-art.has-photo {
+  background: #e8dfc9;
+}
+
+.dish-art.has-photo::before {
+  display: none;
+}
+
+.dish-photo,
+.detail-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.dish-photo {
+  position: absolute;
+  inset: 0;
+  object-fit: cover;
+}
+
+.discount-badge {
+  position: absolute;
+  z-index: 2;
+  top: 10px;
+  left: 10px;
+  padding: 6px 9px;
+  border-radius: 2px;
+  background: var(--orange);
+  color: white;
+  font-family: var(--sans);
+  font-size: 10px;
+  font-style: normal;
+  letter-spacing: 0;
+}
+
+.old-price {
+  margin-right: 7px;
+  color: var(--muted);
+  font-size: 0.78em;
+  font-weight: 400;
+  text-decoration: line-through;
+}
+
 .dish-art::before {
   position: absolute;
   width: 150px;
@@ -665,6 +709,18 @@ a {
     linear-gradient(135deg, #e8dfc9, #d7d0b4);
 }
 
+.detail-art.has-photo {
+  position: relative;
+  overflow: hidden;
+  background: #e8dfc9;
+}
+
+.detail-art .detail-photo {
+  position: absolute;
+  inset: 0;
+  min-height: 390px;
+}
+
 .detail-art span {
   color: rgba(34, 59, 45, 0.66);
   font-family: var(--serif);
@@ -690,6 +746,13 @@ a {
   color: var(--orange);
   font-size: 20px;
   font-weight: 700;
+}
+
+.detail-price .discount-badge {
+  position: static;
+  display: inline-block;
+  margin-left: 10px;
+  vertical-align: middle;
 }
 
 .availability {
@@ -789,6 +852,40 @@ a {
   margin: 0 0 5px;
   font-family: var(--serif);
   font-size: 17px;
+  font-weight: 400;
+}
+
+.menu-item-copy {
+  flex: 1;
+}
+
+.admin-menu-thumb,
+.admin-image-preview {
+  width: 58px;
+  height: 58px;
+  flex: 0 0 58px;
+  border-radius: 3px;
+  object-fit: cover;
+}
+
+.admin-menu-thumb-empty {
+  display: grid;
+  place-items: center;
+  background: var(--cream);
+  color: var(--green);
+  font-family: var(--serif);
+  font-size: 24px;
+}
+
+.admin-image-preview {
+  width: 100%;
+  height: 150px;
+  align-self: start;
+}
+
+.input-hint {
+  color: var(--muted);
+  font-size: 11px;
   font-weight: 400;
 }
 

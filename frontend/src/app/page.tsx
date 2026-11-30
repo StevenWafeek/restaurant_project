@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
 import { apiRequest, type Menu } from "@/lib/api";
 
@@ -103,10 +104,24 @@ export default function HomePage() {
               <article className="dish-card" key={menu.id}>
                 <Link
                   aria-label={`View ${menu.name}`}
-                  className={`dish-art dish-art-${index % 4}`}
+                  className={`dish-art dish-art-${index % 4}${menu.imageUrl ? " has-photo" : ""}`}
                   href={`/menu/${menu.id}`}
                 >
+                {menu.imageUrl ? (
+                  <Image
+                    alt=""
+                    className="dish-photo"
+                    height={600}
+                    src={`${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3000"}${menu.imageUrl}`}
+                    unoptimized
+                    width={900}
+                  />
+                ) : (
                   <span>{menu.name.slice(0, 1).toUpperCase()}</span>
+                )}
+                {menu.discountPercent != null && menu.discountPercent > 0 && (
+                  <span className="discount-badge">{menu.discountPercent}% off</span>
+                )}
                   {!menu.availability && (
                     <span className="sold-out">Currently unavailable</span>
                   )}
@@ -116,7 +131,16 @@ export default function HomePage() {
                     <p className="dish-category">{menu.category}</p>
                     <h3><Link href={`/menu/${menu.id}`}>{menu.name}</Link></h3>
                   </div>
-                  <strong className="dish-price">${menu.price.toFixed(2)}</strong>
+                  <strong className="dish-price">
+                    {menu.discountPercent != null && menu.discountPercent > 0 ? (
+                      <>
+                        <span className="old-price">${menu.price.toFixed(2)}</span>
+                        ${(menu.price * (1 - menu.discountPercent / 100)).toFixed(2)}
+                      </>
+                    ) : (
+                      `$${menu.price.toFixed(2)}`
+                    )}
+                  </strong>
                 </div>
               </article>
             ))}

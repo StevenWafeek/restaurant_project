@@ -3,11 +3,13 @@ package models
 import "project/db"
 
 type Menu struct {
-	ID           int64   `json:"id"`
-	Name         string  `json:"name" binding:"required"`
-	Price        float64 `json:"price" binding:"required"`
-	Category     string  `json:"category" binding:"required"`
-	Availability bool    `json:"availability"`
+	ID              int64    `json:"id"`
+	Name            string   `json:"name" binding:"required"`
+	Price           float64  `json:"price" binding:"required"`
+	Category        string   `json:"category" binding:"required"`
+	Availability    bool     `json:"availability"`
+	DiscountPercent *float64 `json:"discountPercent" binding:"omitempty,gte=0,lte=100"`
+	ImageURL        string   `json:"imageUrl"`
 }
 
 var Menus []Menu
@@ -22,8 +24,8 @@ var Menus []Menu
 
 func (m *Menu) SaveMenu() error {
 	query := `
-	INSERT INTO menus (name, price, category, availability)
-	 Values (?, ?, ? ,?)
+	INSERT INTO menus (name, price, category, availability, discount_percent, image_url)
+	 VALUES (?, ?, ?, ?, ?, ?)
 	 `
 	stmt, err := db.DB.Prepare(query)
 	if err != nil {
@@ -31,7 +33,7 @@ func (m *Menu) SaveMenu() error {
 	}
 	defer stmt.Close()
 
-	result, err := stmt.Exec(m.Name, m.Price, m.Category, m.Availability)
+	result, err := stmt.Exec(m.Name, m.Price, m.Category, m.Availability, m.DiscountPercent, m.ImageURL)
 	if err != nil {
 		return err
 	}
@@ -50,7 +52,7 @@ func (m *Menu) SaveMenu() error {
 }
 
 func GetMenus() ([]Menu, error) {
-	query := `SELECT * FROM menus`
+	query := `SELECT id, name, price, category, availability, discount_percent, COALESCE(image_url, '') FROM menus`
 
 	rows, err := db.DB.Query(query)
 	if err != nil {
@@ -62,7 +64,7 @@ func GetMenus() ([]Menu, error) {
 
 	for rows.Next() {
 		var menu Menu
-		err := rows.Scan(&menu.ID, &menu.Name, &menu.Price, &menu.Category, &menu.Availability)
+		err := rows.Scan(&menu.ID, &menu.Name, &menu.Price, &menu.Category, &menu.Availability, &menu.DiscountPercent, &menu.ImageURL)
 		if err != nil {
 			return nil, err
 		}
@@ -72,11 +74,11 @@ func GetMenus() ([]Menu, error) {
 }
 
 func GetMenuByID(id int64) (*Menu, error) {
-	query := `SELECT * FROM menus WHERE id = ?`
+	query := `SELECT id, name, price, category, availability, discount_percent, COALESCE(image_url, '') FROM menus WHERE id = ?`
 	var menu Menu
 	row := db.DB.QueryRow(query, id)
 
-	err := row.Scan(&menu.ID, &menu.Name, &menu.Price, &menu.Category, &menu.Availability)
+	err := row.Scan(&menu.ID, &menu.Name, &menu.Price, &menu.Category, &menu.Availability, &menu.DiscountPercent, &menu.ImageURL)
 	if err != nil {
 		return nil, err
 	}
@@ -86,15 +88,15 @@ func GetMenuByID(id int64) (*Menu, error) {
 
 func (menu Menu) UpdateMenuById() error {
 	query := `
-	UPDATE menus 
-	SET name = ?, price = ?, category = ?, availability = ?
+	UPDATE menus
+	SET name = ?, price = ?, category = ?, availability = ?, discount_percent = ?, image_url = ?
 	WHERE id = ?`
 	stmt, err := db.DB.Prepare(query)
 	if err != nil {
 		return err
 	}
 	defer stmt.Close()
-	_, err = stmt.Exec(menu.Name, menu.Price, menu.Category, menu.Availability, menu.ID)
+	_, err = stmt.Exec(menu.Name, menu.Price, menu.Category, menu.Availability, menu.DiscountPercent, menu.ImageURL, menu.ID)
 	return err
 
 }

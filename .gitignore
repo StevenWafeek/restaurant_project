@@ -37,6 +37,7 @@ Thumbs.db
 *.log
 *.sqlite3
 *.db
+/uploads/
 
 # Coverage / profiling
 coverage.out

@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import Image from "next/image";
+import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth-provider";
 import { apiRequest, type Menu, type MenuInput } from "@/lib/api";
@@ -11,6 +12,8 @@ const emptyForm: MenuInput = {
   price: 0,
   category: "",
   availability: true,
+  discountPercent: null,
+  imageUrl: "",
 };
 
 export default function AdminDashboardPage() {
@@ -19,6 +22,8 @@ export default function AdminDashboardPage() {
   const [menus, setMenus] = useState<Menu[]>([]);
   const [form, setForm] = useState<MenuInput>(emptyForm);
   const [editingId, setEditingId] = useState<number | null>(null);
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const imageInput = useRef<HTMLInputElement>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -62,13 +67,19 @@ export default function AdminDashboardPage() {
       price: menu.price,
       category: menu.category,
       availability: menu.availability,
+      discountPercent: menu.discountPercent,
+      imageUrl: menu.imageUrl,
     });
+    setImageFile(null);
+    if (imageInput.current) imageInput.current.value = "";
     setError("");
   }
 
   function resetForm() {
     setEditingId(null);
     setForm(emptyForm);
+    setImageFile(null);
+    if (imageInput.current) imageInput.current.value = "";
   }
 
   async function saveMenu(event: FormEvent<HTMLFormElement>) {
@@ -77,11 +88,22 @@ export default function AdminDashboardPage() {
     setBusy(true);
     setError("");
     try {
+      const menuInput = { ...form };
+      if (imageFile) {
+        const imageData = new FormData();
+        imageData.append("image", imageFile);
+        const uploaded = await apiRequest<{ imageUrl: string }>(
+          "/uploads",
+          { method: "POST", body: imageData },
+          token,
+        );
+        menuInput.imageUrl = uploaded.imageUrl;
+      }
       await apiRequest<Menu>(
         editingId ? `/menus/${editingId}` : "/menus",
         {
           method: editingId ? "PUT" : "POST",
-          body: JSON.stringify(form),
+          body: JSON.stringify(menuInput),
         },
         token,
       );
@@ -197,6 +219,53 @@ export default function AdminDashboardPage() {
                 />
               </label>
             </div>
+            <label>
+              Discount (%)
+              <input
+                max="100"
+                min="0"
+                onChange={(event) =>
+                  setForm((current) => ({
+                    ...current,
+                    discountPercent:
+                      event.target.value === ""
+                        ? null
+                        : Number(event.target.value),
+                  }))
+                }
+                placeholder="No discount"
+                step="0.1"
+                type="number"
+                value={form.discountPercent ?? ""}
+              />
+            </label>
+            <label>
+              Dish photo
+              <input
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                onChange={(event) =>
+                  setImageFile(event.target.files?.[0] ?? null)
+                }
+                ref={imageInput}
+                type="file"
+              />
+              <span className="input-hint">
+                Optional · JPEG, PNG, WebP, or GIF · up to 5 MB
+              </span>
+              {imageFile && (
+                <span className="input-hint">Selected: {imageFile.name}</span>
+              )}
+              {!imageFile && form.imageUrl && (
+                <Image
+                  alt={`Current photo of ${form.name}`}
+                  className="admin-image-preview"
+                  height={150}
+                  src={`${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3000"}${form.imageUrl}`}
+                  unoptimized
+                  width={300}
+                />
+              )}
+            </label>
             <label className="checkbox-label">
               <input
                 checked={form.availability}
@@ -240,11 +309,26 @@ export default function AdminDashboardPage() {
             <div className="admin-menu-list">
               {menus.map((menu) => (
                 <article className="admin-menu-item" key={menu.id}>
+                  {menu.imageUrl ? (
+                    <Image
+                      alt=""
+                      className="admin-menu-thumb"
+                      height={58}
+                      src={`${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3000"}${menu.imageUrl}`}
+                      unoptimized
+                      width={58}
+                    />
+                  ) : (
+                    <div className="admin-menu-thumb admin-menu-thumb-empty" aria-hidden="true">
+                      {menu.name.slice(0, 1).toUpperCase()}
+                    </div>
+                  )}
                   <div className="menu-item-copy">
                     <h3>{menu.name}</h3>
                     <p>
                       {menu.category} · ${menu.price.toFixed(2)} ·{" "}
                       {menu.availability ? "Available" : "Unavailable"}
+                      {menu.discountPercent ? ` · ${menu.discountPercent}% off` : ""}
                     </p>
                   </div>
                   <div className="button-row compact-actions">
