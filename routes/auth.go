@@ -16,6 +16,10 @@ type loginRequest struct {
 	Password string `json:"password" binding:"required"`
 }
 
+func normalizeEmail(email string) string {
+	return strings.ToLower(strings.TrimSpace(email))
+}
+
 func Login(c *gin.Context) {
 	var req loginRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -27,7 +31,10 @@ func Login(c *gin.Context) {
 	var email string
 	var hashed string
 	var role string
-	row := db.DB.QueryRow("SELECT id, email, password, role FROM users WHERE email = ?", req.Email)
+	row := db.DB.QueryRow(
+		"SELECT id, email, password, role FROM users WHERE LOWER(TRIM(email)) = ?",
+		normalizeEmail(req.Email),
+	)
 	err := row.Scan(&id, &email, &hashed, &role)
 	if err != nil {
 		if err == sql.ErrNoRows {

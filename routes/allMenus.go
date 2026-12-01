@@ -1,12 +1,20 @@
 package routes
 
 import (
+	"crypto/rand"
+	"encoding/hex"
+	"errors"
+	"io"
 	"net/http"
+	"os"
+	"path/filepath"
 	"project/models"
 	"strconv"
 
 	"github.com/gin-gonic/gin"
 )
+
+const maxMenuImageSize = 5 << 20
 
 func HealthCheck(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{
@@ -108,4 +116,60 @@ func DeleteMenu(context *gin.Context) {
 	}
 
 	context.JSON(http.StatusOK, gin.H{"message": "deleted successfully"})
+}
+
+func UploadMenuImage(c *gin.Context) {
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, maxMenuImageSize+(1<<20))
+	file, _, err := c.Request.FormFile("image")
+	if err != nil {
+		var maxBytesError *http.MaxBytesError
+		if errors.As(err, &maxBytesError) {
+			c.JSON(http.StatusRequestEntityTooLarge, gin.H{"message": "image must be 5 MB or smaller"})
+			return
+		}
+		c.JSON(http.StatusBadRequest, gin.H{"message": "an image file is required"})
+		return
+	}
+	defer file.Close()
+
+	data, err := io.ReadAll(io.LimitReader(file, maxMenuImageSize+1))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"message": "could not read image"})
+		return
+	}
+	if len(data) > maxMenuImageSize {
+		c.JSON(http.StatusRequestEntityTooLarge, gin.H{"message": "image must be 5 MB or smaller"})
+		return
+	}
+
+	contentType := http.DetectContentType(data)
+	extensions := map[string]string{
+		"image/jpeg": ".jpg",
+		"image/png":  ".png",
+		"image/webp": ".webp",
+		"image/gif":  ".gif",
+	}
+	extension, ok := extensions[contentType]
+	if !ok {
+		c.JSON(http.StatusBadRequest, gin.H{"message": "image must be JPEG, PNG, WebP, or GIF"})
+		return
+	}
+
+	var randomName [16]byte
+	if _, err := rand.Read(randomName[:]); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"message": "could not save image"})
+		return
+	}
+	filename := hex.EncodeToString(randomName[:]) + extension
+	if err := os.MkdirAll("./uploads", 0755); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"message": "could not save image"})
+		return
+	}
+	path := filepath.Join("./uploads", filename)
+	if err := os.WriteFile(path, data, 0644); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"message": "could not save image"})
+		return
+	}
+
+	c.JSON(http.StatusCreated, gin.H{"imageUrl": "/uploads/" + filename})
 }

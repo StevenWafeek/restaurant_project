@@ -9,6 +9,8 @@ func SetupRoutes(server *gin.Engine) {
 	server.POST("/menus", AuthMiddleware(), AdminMiddleware(), AddMenu)
 	server.PUT("/menus/:id", AuthMiddleware(), AdminMiddleware(), UpdateMenu)
 	server.DELETE("/menus/:id", AuthMiddleware(), AdminMiddleware(), DeleteMenu)
+	server.POST("/uploads", AuthMiddleware(), AdminMiddleware(), UploadMenuImage)
 	server.POST("/signup", signup)
+	server.POST("/admin/signup", adminSignup)
 	server.POST("/login", Login)
 }

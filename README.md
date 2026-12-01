@@ -67,6 +67,23 @@ go run main.go
 
 The server listens on `:3000` (http://localhost:3000).
 
+## Next.js frontend
+
+The `frontend/` directory contains the Next.js restaurant UI. See
+`frontend/README.md` for local startup instructions. The frontend runs on port
+3001 by default and connects to the Go API on port 3000.
+
+Admin registration accepts the invitation code `NewAdminAdd`. You can also set
+`ADMIN_SIGNUP_INVITE_CODE` in the backend environment to allow an additional
+code. Because the default code is public and grants admin registration, replace
+this behavior with a private invitation before deploying publicly. Public
+`/signup` always creates a regular user; use `/admin/signup` with an invite code
+to create an admin.
+
+The menu starts with sample main and side dishes when its database is empty.
+Admins can add an optional discount and upload dish photos (JPEG, PNG, WebP, or
+GIF, up to 5 MB); uploaded images are stored in `./uploads`.
+
 Windows PowerShell example to set a JWT secret for the current session before running (recommended in production to avoid hardcoding secrets):
 
 ```powershell
@@ -95,7 +112,9 @@ var jwtSecret = []byte(os.Getenv("JWT_SECRET"))
 - POST /menus (requires `Authorization: Bearer <token>` and `role=admin`)
 - PUT /menus/:id (admin)
 - DELETE /menus/:id (admin)
+- POST /uploads (admin; multipart field `image`)
 - POST /signup
+- POST /admin/signup
 - POST /login
 
 Example signup/login JSON body:
