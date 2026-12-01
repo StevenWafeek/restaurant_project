@@ -116,6 +116,14 @@ var jwtSecret = []byte(os.Getenv("JWT_SECRET"))
 - POST /signup
 - POST /admin/signup
 - POST /login
+- GET /profile (customer account; includes points and order history)
+- POST /orders (customer account; awards 10 points per paid order or redeems 50 points per meal)
+- POST /guest-orders (anonymous order; no profile or rewards)
+
+The customer shopping bag is saved in the browser. Customers can place a cash
+order from the bag to earn 10 points, or redeem 50 points per meal. Guests can
+also order without signing in and do not earn or redeem points. Admin accounts
+do not have customer profiles or rewards.
 
 Example signup/login JSON body:
 

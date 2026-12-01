@@ -13,4 +13,7 @@ func SetupRoutes(server *gin.Engine) {
 	server.POST("/signup", signup)
 	server.POST("/admin/signup", adminSignup)
 	server.POST("/login", Login)
+	server.GET("/profile", AuthMiddleware(), UserMiddleware(), GetProfile)
+	server.POST("/orders", AuthMiddleware(), UserMiddleware(), CreateOrder)
+	server.POST("/guest-orders", CreateGuestOrder)
 }
