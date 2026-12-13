@@ -63,6 +63,16 @@ export default function CartPage() {
     };
   }, [role, token]);
 
+  useEffect(() => {
+    function clearPreviousReceipt() {
+      setReceipt(null);
+    }
+
+    window.addEventListener("restaurant-cart-change", clearPreviousReceipt);
+    return () =>
+      window.removeEventListener("restaurant-cart-change", clearPreviousReceipt);
+  }, []);
+
   const total = items.reduce(
     (sum, item) => sum + priceFor(item.menu) * item.quantity,
     0,
@@ -111,7 +121,7 @@ export default function CartPage() {
     return <main className="content-page"><p className="muted">Loading your bag...</p></main>;
   }
 
-  if (receipt) {
+  if (receipt && items.length === 0) {
     return (
       <main className="content-page">
         <section className="empty-state order-success" role="status">

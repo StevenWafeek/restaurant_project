@@ -4,7 +4,10 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
+  useRef,
+  useState,
   useSyncExternalStore,
 } from "react";
 import type { Menu } from "@/lib/api";
@@ -53,6 +56,16 @@ function saveCart(items: CartItem[]) {
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const snapshot = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const items = useMemo(() => JSON.parse(snapshot) as CartItem[], [snapshot]);
+  const [addedItem, setAddedItem] = useState<{ id: number; name: string } | null>(
+    null,
+  );
+  const confirmationId = useRef(0);
+
+  useEffect(() => {
+    if (!addedItem) return;
+    const timeout = window.setTimeout(() => setAddedItem(null), 2600);
+    return () => window.clearTimeout(timeout);
+  }, [addedItem]);
 
   const addItem = useCallback((menu: Menu) => {
     const current = JSON.parse(getSnapshot()) as CartItem[];
@@ -66,6 +79,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           )
         : [...current, { menu, quantity: 1 }],
     );
+    setAddedItem({ id: ++confirmationId.current, name: menu.name });
   }, []);
 
   const setQuantity = useCallback((menuId: number, quantity: number) => {
@@ -92,7 +106,23 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     [items, itemCount, addItem, setQuantity, removeItem, clearCart],
   );
 
-  return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
+  return (
+    <CartContext.Provider value={value}>
+      {children}
+      {addedItem && (
+        <div
+          key={addedItem.id}
+          className="cart-confirmation"
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+        >
+          <span className="cart-confirmation-check" aria-hidden="true">✓</span>
+          <span><strong>{addedItem.name}</strong> added to your bag</span>
+        </div>
+      )}
+    </CartContext.Provider>
+  );
 }
 
 export function useCart() {
