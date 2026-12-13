@@ -4,8 +4,12 @@ import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
 import { apiRequest, type Menu } from "@/lib/api";
+import { useCart } from "@/components/cart-provider";
+import { useAuth } from "@/components/auth-provider";
 
 export default function HomePage() {
+  const { addItem } = useCart();
+  const { ready, role } = useAuth();
   const [menus, setMenus] = useState<Menu[]>([]);
   const [category, setCategory] = useState("All");
   const [loading, setLoading] = useState(true);
@@ -142,6 +146,16 @@ export default function HomePage() {
                     )}
                   </strong>
                 </div>
+                {ready && role !== "admin" && (
+                  <button
+                    className="button button-secondary add-to-bag"
+                    disabled={!menu.availability}
+                    onClick={() => addItem(menu)}
+                    type="button"
+                  >
+                    Add to bag
+                  </button>
+                )}
               </article>
             ))}
           </div>

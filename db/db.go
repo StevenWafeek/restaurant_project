@@ -52,6 +52,129 @@ func CreateEventTables() {
 
 	ensureMenuColumn("discount_percent", "REAL")
 	ensureMenuColumn("image_url", "TEXT NOT NULL DEFAULT ''")
+	ensureUserColumn("points_balance", "INTEGER NOT NULL DEFAULT 0")
+	CreateOrderTables()
+}
+
+func ensureUserColumn(name, columnType string) {
+	rows, err := DB.Query("PRAGMA table_info(users)")
+	if err != nil {
+		panic("Failed to inspect users table: " + err.Error())
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var cid int
+		var columnName, dataType string
+		var notNull, primaryKey int
+		var defaultValue sql.NullString
+		if err := rows.Scan(&cid, &columnName, &dataType, &notNull, &defaultValue, &primaryKey); err != nil {
+			panic("Failed to inspect users table: " + err.Error())
+		}
+		if columnName == name {
+			return
+		}
+	}
+	if err := rows.Err(); err != nil {
+		panic("Failed to inspect users table: " + err.Error())
+	}
+	if err := rows.Close(); err != nil {
+		panic("Failed to inspect users table: " + err.Error())
+	}
+	if _, err := DB.Exec(fmt.Sprintf("ALTER TABLE users ADD COLUMN %s %s", name, columnType)); err != nil {
+		panic("Failed to add users column: " + err.Error())
+	}
+}
+
+func CreateOrderTables() {
+	_, err := DB.Exec(`
+		CREATE TABLE IF NOT EXISTS orders (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			user_id INTEGER,
+			total REAL NOT NULL,
+			points_earned INTEGER NOT NULL DEFAULT 0,
+			points_spent INTEGER NOT NULL DEFAULT 0,
+			created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+		);
+		CREATE TABLE IF NOT EXISTS order_items (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			order_id INTEGER NOT NULL,
+			menu_name TEXT NOT NULL,
+			unit_price REAL NOT NULL,
+			quantity INTEGER NOT NULL
+		);
+	`)
+	if err != nil {
+		panic("Failed to create order tables: " + err.Error())
+	}
+	ensureOrdersAllowGuests()
+}
+
+func ensureOrdersAllowGuests() {
+	rows, err := DB.Query("PRAGMA table_info(orders)")
+	if err != nil {
+		panic("Failed to inspect orders table: " + err.Error())
+	}
+
+	userIDRequired := false
+	for rows.Next() {
+		var cid int
+		var columnName, dataType string
+		var notNull, primaryKey int
+		var defaultValue sql.NullString
+		if err := rows.Scan(&cid, &columnName, &dataType, &notNull, &defaultValue, &primaryKey); err != nil {
+			rows.Close()
+			panic("Failed to inspect orders table: " + err.Error())
+		}
+		if columnName == "user_id" {
+			userIDRequired = notNull != 0
+		}
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		panic("Failed to inspect orders table: " + err.Error())
+	}
+	if err := rows.Close(); err != nil {
+		panic("Failed to inspect orders table: " + err.Error())
+	}
+	if !userIDRequired {
+		return
+	}
+
+	tx, err := DB.Begin()
+	if err != nil {
+		panic("Failed to migrate guest orders: " + err.Error())
+	}
+	defer tx.Rollback()
+
+	_, err = tx.Exec(`
+		CREATE TABLE orders_guest_migration (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			user_id INTEGER,
+			total REAL NOT NULL,
+			points_earned INTEGER NOT NULL DEFAULT 0,
+			points_spent INTEGER NOT NULL DEFAULT 0,
+			created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+		)
+	`)
+	if err != nil {
+		panic("Failed to migrate guest orders: " + err.Error())
+	}
+	if _, err := tx.Exec(`
+		INSERT INTO orders_guest_migration (id, user_id, total, points_earned, points_spent, created_at)
+		SELECT id, user_id, total, points_earned, points_spent, created_at FROM orders
+	`); err != nil {
+		panic("Failed to preserve existing orders: " + err.Error())
+	}
+	if _, err := tx.Exec("DROP TABLE orders"); err != nil {
+		panic("Failed to migrate guest orders: " + err.Error())
+	}
+	if _, err := tx.Exec("ALTER TABLE orders_guest_migration RENAME TO orders"); err != nil {
+		panic("Failed to migrate guest orders: " + err.Error())
+	}
+	if err := tx.Commit(); err != nil {
+		panic("Failed to migrate guest orders: " + err.Error())
+	}
 }
 
 func ensureMenuColumn(name, columnType string) {

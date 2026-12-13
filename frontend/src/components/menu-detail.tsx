@@ -4,8 +4,12 @@ import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import { apiRequest, type Menu } from "@/lib/api";
+import { useCart } from "@/components/cart-provider";
+import { useAuth } from "@/components/auth-provider";
 
 export function MenuDetail({ id }: { id: string }) {
+  const { addItem } = useCart();
+  const { ready, role } = useAuth();
   const [menu, setMenu] = useState<Menu | null>(null);
   const [error, setError] = useState("");
 
@@ -75,6 +79,16 @@ export function MenuDetail({ id }: { id: string }) {
             >
               {menu.availability ? "Available today" : "Currently unavailable"}
             </p>
+            {ready && role !== "admin" && (
+              <button
+                className="button button-primary"
+                disabled={!menu.availability}
+                onClick={() => addItem(menu)}
+                type="button"
+              >
+                Add to bag
+              </button>
+            )}
             <p className="muted">
               Made with care in our kitchen, and best enjoyed around a table
               with people you love.

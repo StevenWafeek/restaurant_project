@@ -27,6 +27,13 @@ sign-in use `POST /login`; customer signup uses `POST /signup`; invitation
 gated admin signup uses `POST /admin/signup`. The admin dashboard uses the
 existing protected menu create, update, and delete endpoints.
 
+Guests and customers can add meals to the shopping bag and order without signing
+in through `POST /guest-orders`. Guest orders have no profile or rewards.
+Customers can also submit orders through `POST /orders` and view points and order
+history at `/profile` (backed by `GET /profile`). Paid orders earn 10 points each;
+redeeming a meal costs 50 points. Admins do not see customer cart controls.
+Bag selections are kept in the browser between visits.
+
 Set `ADMIN_SIGNUP_INVITE_CODE` only in the backend process environment. Do not
 put the invite code in frontend environment variables or commit it to source.
 Public signup always creates a regular user; admin role assignment is handled

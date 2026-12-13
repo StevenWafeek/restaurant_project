@@ -117,3 +117,14 @@ func AdminMiddleware() gin.HandlerFunc {
 		c.Next()
 	}
 }
+
+func UserMiddleware() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		role, exists := c.Get("role")
+		if !exists || role != "user" {
+			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"message": "customer account required"})
+			return
+		}
+		c.Next()
+	}
+}
